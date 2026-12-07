@@ -30,8 +30,14 @@ enum Log {
         return "\(logsDir)/app-\(day).log"
     }
     
+    private static var isRunningUnderTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || NSClassFromString("XCTestCase") != nil
+    }
+
     /// Rotate tmp log (keep .prev for backward compat) + clean old daily logs
     static func rotate() {
+        guard !isRunningUnderTests else { return }
         let fm = FileManager.default
         try? fm.removeItem(atPath: prevLogPath)
         if fm.fileExists(atPath: tmpLogPath) {
@@ -42,6 +48,7 @@ enum Log {
     
     /// Remove daily logs older than 7 days
     static func cleanOldLogs() {
+        guard !isRunningUnderTests else { return }
         let fm = FileManager.default
         guard let files = try? fm.contentsOfDirectory(atPath: logsDir) else { return }
         let cutoff = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date()
@@ -60,6 +67,7 @@ enum Log {
         let line = "[\(timestamp)] \(message)\n"
         print(line, terminator: "")
         
+        guard !isRunningUnderTests else { return }
         if let data = line.data(using: .utf8) {
             // Write to /tmp for quick access
             appendToFile(data, path: tmpLogPath)

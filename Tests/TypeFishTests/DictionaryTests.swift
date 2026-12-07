@@ -209,4 +209,12 @@ final class DictionaryTests: XCTestCase {
         let loadedAgain = CustomDictionary.load(from: url)
         XCTAssertEqual(loadedAgain.learnedSpellingPreferences.count, 1)
     }
+
+    func testDefaultFileURLDoesNotPointAtLiveUserConfigUnderXCTest() {
+        let liveURL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".config/typefish/dictionary.json")
+            .standardizedFileURL
+
+        XCTAssertNotEqual(CustomDictionary.fileURL.standardizedFileURL, liveURL)
+    }
 }

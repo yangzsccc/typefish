@@ -83,6 +83,14 @@ struct CustomDictionary: Codable {
 
     // MARK: - File Management
 
+    private static let testFallbackDirectory: URL = FileManager.default.temporaryDirectory
+        .appendingPathComponent("TypeFishTests-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
+
+    private static var isRunningUnderTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || NSClassFromString("XCTestCase") != nil
+    }
+
     static var fileURL: URL {
         if let override = ProcessInfo.processInfo.environment["TYPEFISH_DICTIONARY_PATH"], !override.isEmpty {
             let url = URL(fileURLWithPath: override)
@@ -92,8 +100,9 @@ struct CustomDictionary: Codable {
             )
             return url
         }
-        let dir = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".config/typefish")
+        let dir = isRunningUnderTests
+            ? testFallbackDirectory
+            : FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/typefish")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("dictionary.json")
     }
